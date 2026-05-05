@@ -1,0 +1,930 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>从商业思维看资产配置 - 完整讲义</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Alpine.js CDN -->
+    <script defer src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&family=Noto+Sans+SC:wght@300;400;700&display=swap');
+        
+        :root {
+            --apple-blue: #0071e3;
+            --bg-dark: #0d0d0e;
+        }
+
+        body {
+            font-family: 'Inter', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif;
+            background-color: var(--bg-dark);
+            color: #ffffff;
+            margin: 0;
+            overflow: hidden;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .bg-gradient-apple {
+            background: radial-gradient(circle at 50% 50%, #1a1a1c 0%, #0d0d0e 100%);
+            position: fixed;
+            inset: 0;
+            z-index: -1;
+        }
+
+        .blur-circle {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(120px);
+            opacity: 0.15;
+            pointer-events: none;
+        }
+
+        .slide-container {
+            height: 100vh;
+            width: 100vw;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 2rem;
+        }
+
+        .slide-card {
+            width: 100%;
+            max-width: 1200px;
+            aspect-ratio: 16 / 9;
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 24px;
+            padding: 4rem;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+        }
+
+        @media (max-width: 768px) {
+            .slide-card {
+                aspect-ratio: auto;
+                height: 80vh;
+                padding: 2rem;
+            }
+        }
+
+        /* Animations */
+        .fade-enter { opacity: 0; transform: translateY(10px); }
+        .fade-enter-active { opacity: 1; transform: translateY(0); transition: all 0.6s cubic-bezier(0.16, 1, 0.3, 1); }
+        
+        .progress-bar-container {
+            position: fixed;
+            bottom: 2rem;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 80%;
+            max-width: 600px;
+            height: 4px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 2px;
+            z-index: 50;
+        }
+
+        .progress-bar-fill {
+            height: 100%;
+            background: var(--apple-blue);
+            border-radius: 2px;
+            transition: width 0.4s ease;
+            box-shadow: 0 0 10px rgba(0, 113, 227, 0.5);
+        }
+
+        .nav-button {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: white;
+            padding: 1rem;
+            border-radius: 50%;
+            transition: all 0.3s;
+            cursor: pointer;
+        }
+
+        .nav-button:hover {
+            background: rgba(255, 255, 255, 0.15);
+            transform: scale(1.1);
+        }
+
+        .tag {
+            display: inline-block;
+            padding: 0.25rem 0.75rem;
+            border-radius: 6px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin-bottom: 1.5rem;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .content-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 2rem;
+            margin-top: 2rem;
+        }
+
+        .stat-card {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 2rem;
+            border-radius: 16px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+    </style>
+</head>
+<body x-data="slideApp()" @keydown.right="next()" @keydown.left="prev()">
+    
+    <div class="bg-gradient-apple"></div>
+    <div class="blur-circle w-[600px] h-[600px] bg-blue-600 -top-20 -left-20"></div>
+    <div class="blur-circle w-[400px] h-[400px] bg-purple-600 bottom-20 -right-20"></div>
+
+    <main class="slide-container">
+        <!-- Navigation Buttons -->
+        <div class="fixed left-8 z-50">
+            <button @click="prev()" class="nav-button" x-show="currentIndex > 0">
+                <i data-lucide="chevron-left"></i>
+            </button>
+        </div>
+        <div class="fixed right-8 z-50">
+            <button @click="next()" class="nav-button" x-show="currentIndex < slides.length - 1">
+                <i data-lucide="chevron-right"></i>
+            </button>
+        </div>
+
+        <!-- Slide Content -->
+        <template x-for="(slide, index) in slides" :key="slide.id">
+            <div x-show="currentIndex === index" 
+                 x-transition:enter="fade-enter-active"
+                 x-transition:enter-start="fade-enter"
+                 class="slide-card">
+                
+                <!-- Page Header/Tag -->
+                <div>
+                    <span class="tag" x-text="slide.typeLabel || '资产配置'" 
+                          :class="getTagColor(slide.type)"></span>
+                </div>
+
+                <!-- Main Content -->
+                <div class="flex-1 flex flex-col justify-center">
+                    <!-- Title Layouts -->
+                    <template x-if="slide.layout === 'center'">
+                        <div class="text-center">
+                            <h1 class="text-5xl md:text-7xl mb-6 tracking-tight" 
+                                :class="slide.pageNumber === '01' ? 'font-normal' : 'font-bold'"
+                                x-html="slide.title"></h1>
+                            <p class="" 
+                               :class="slide.pageNumber === '01' ? 'text-[43px] mb-8 text-[#ffffff] font-bold' : 'text-xl md:text-2xl text-white/60 font-light'"
+                               x-text="slide.subtitle"></p>
+                            <div x-show="slide.contentText" 
+                                 :class="slide.pageNumber === '01' ? 'text-[#f5f8f8] text-lg font-medium tracking-widest' : 'text-white/40'"
+                                 x-text="slide.contentText"></div>
+                        </div>
+                    </template>
+
+                    <template x-if="slide.layout === 'split'">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-12 items-center">
+                            <div>
+                                <h1 class="text-4xl md:text-5xl font-bold mb-6 leading-tight" x-html="slide.title"></h1>
+                                <p class="text-lg text-white/70 leading-relaxed" x-html="slide.content"></p>
+                            </div>
+                            <div class="flex justify-center">
+                                <div class="stat-card w-full text-center">
+                                    <div class="text-7xl font-bold text-apple-blue mb-2" x-text="slide.stat"></div>
+                                    <div class="text-white/40 uppercase tracking-widest text-sm" x-text="slide.statLabel"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </template>
+
+                    <template x-if="slide.layout === 'grid'">
+                        <div>
+                            <h1 class="text-4xl font-bold mb-12" x-text="slide.title"></h1>
+                            <div class="content-grid">
+                                <template x-for="item in slide.items">
+                                    <div class="stat-card">
+                                        <h3 class="text-xl font-bold mb-4 flex items-center gap-2">
+                                            <span class="w-2 h-2 rounded-full bg-apple-blue"></span>
+                                            <span x-text="item.label"></span>
+                                        </h3>
+                                        <p class="text-white/60 leading-relaxed" x-text="item.text"></p>
+                                    </div>
+                                </template>
+                            </div>
+                        </div>
+                    </template>
+
+                    <template x-if="slide.layout === 'comparison'">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-8 h-full">
+                            <div class="stat-card border-l-4 border-red-500/50">
+                                <div class="text-red-400 font-bold mb-4 uppercase tracking-widest text-xs" x-text="slide.leftTitle"></div>
+                                <h2 class="text-3xl font-bold mb-6" x-text="slide.leftHead"></h2>
+                                <ul class="space-y-4 text-white/50">
+                                    <template x-for="line in slide.leftLines">
+                                        <li class="flex items-start gap-2">
+                                            <i data-lucide="minus" class="w-4 h-4 mt-1"></i>
+                                            <span x-text="line"></span>
+                                        </li>
+                                    </template>
+                                </ul>
+                            </div>
+                            <div class="stat-card border-l-4 border-blue-500/50">
+                                <div class="text-blue-400 font-bold mb-4 uppercase tracking-widest text-xs" x-text="slide.rightTitle"></div>
+                                <h2 class="text-3xl font-bold mb-6" x-text="slide.rightHead"></h2>
+                                <ul class="space-y-4 text-white/70">
+                                    <template x-for="line in slide.rightLines">
+                                        <li class="flex items-start gap-2">
+                                            <i data-lucide="arrow-right" class="w-4 h-4 mt-1 text-blue-400"></i>
+                                            <span x-text="line"></span>
+                                        </li>
+                                    </template>
+                                </ul>
+                            </div>
+                        </div>
+                    </template>
+                </div>
+
+                <!-- Footer -->
+                <div class="mt-8 flex justify-between items-center opacity-30 text-[10px] tracking-[0.2em] uppercase font-medium">
+                    <div>From Business Logic to Asset Allocation</div>
+                    <div x-text="slide.pageNumber + ' / 56'"></div>
+                </div>
+            </div>
+        </template>
+    </main>
+
+    <!-- Progress Bar -->
+    <div class="progress-bar-container">
+        <div class="progress-bar-fill" :style="'width: ' + ((currentIndex + 1) / slides.length * 100) + '%'"></div>
+    </div>
+
+    <script>
+        function slideApp() {
+            return {
+                currentIndex: 0,
+                slides: [
+                    {
+                        id: 1,
+                        layout: 'center',
+                        type: 'cover',
+                        typeLabel: '新学期课程',
+                        title: '从商业思维看<br><span style="color: #0071e3">资产配置</span>',
+                        subtitle: '中央财经大学·行为金融学',
+                        contentText: '指导老师：王雪诗',
+                        pageNumber: '01'
+                    },
+                    {
+                        id: 2,
+                        layout: 'center',
+                        type: 'chapter',
+                        typeLabel: '第一节课 · 45 分钟',
+                        title: '装载认知操作系统',
+                        subtitle: '引出行为金融学的核心病灶',
+                        pageNumber: '02'
+                    },
+                    {
+                        id: 3,
+                        layout: 'split',
+                        type: 'case',
+                        typeLabel: 'A 组 · 个人投资者',
+                        title: '年换手率',
+                        content: 'A股散户平均持股周期不足 3 个月，长期跑输指数',
+                        stat: '600%',
+                        statLabel: 'Annual Turnover Rate',
+                        pageNumber: '03'
+                    },
+                    {
+                        id: 4,
+                        layout: 'grid',
+                        type: 'case',
+                        typeLabel: 'B 组 · 企业经营者',
+                        title: '长期持有者的答案',
+                        items: [
+                            { label: '段永平', text: '持有网易 15 年+' },
+                            { label: '巴菲特', text: '持有可口可乐 30 年+' },
+                            { label: '张磊', text: '首轮投资京东 10 年+' }
+                        ],
+                        pageNumber: '04'
+                    },
+                    {
+                        id: 5,
+                        layout: 'center',
+                        type: 'mindset',
+                        typeLabel: '认知升级',
+                        title: '你不是一个投资者<br>你是一家科技公司的 <span style="color: #0071e3">CEO</span>',
+                        subtitle: '每一个资产配置决策，都是一家虚拟科技公司的经营决策',
+                        pageNumber: '05'
+                    },
+                    {
+                        id: 6,
+                        layout: 'comparison',
+                        type: 'mapping',
+                        typeLabel: '认知对照',
+                        leftTitle: '你以为你在做',
+                        leftHead: '买入一只股票',
+                        leftLines: ['基于涨跌预期', '寻找交易信号', '关注短期波动'],
+                        rightTitle: '实际上等价于',
+                        rightHead: '投入研发预算',
+                        rightLines: ['投入一条新产品线', '评估长期收益率', '构建未来的竞争力'],
+                        pageNumber: '06'
+                    },
+                    {
+                        id: 7,
+                        layout: 'comparison',
+                        type: 'mapping',
+                        typeLabel: '认知对照',
+                        leftTitle: '你以为你在做',
+                        leftHead: '卖出一项资产',
+                        leftLines: ['恐慌性离场', '获利了结', '止损操作'],
+                        rightTitle: '实际上等价于',
+                        rightHead: '关停业务线',
+                        rightLines: ['关停一个 ROI 为负的业务', '优化资源配置', '集中精力做核心'],
+                        pageNumber: '07'
+                    },
+                    {
+                        id: 8,
+                        layout: 'comparison',
+                        type: 'mapping',
+                        typeLabel: '认知对照',
+                        leftTitle: '你以为你在做',
+                        leftHead: '追涨杀跌',
+                        leftLines: ['跟风入场', '情绪化决策'],
+                        rightTitle: '实际上等价于',
+                        rightHead: '盲目跟随竞品',
+                        rightLines: ['今天学竞品做电商', '明天学竞品做直播', '由于缺乏战略定力而损耗效率'],
+                        pageNumber: '08'
+                    },
+                    {
+                        id: 9,
+                        layout: 'comparison',
+                        type: 'mapping',
+                        typeLabel: '认知对照',
+                        leftTitle: '你以为你在做',
+                        leftHead: '拿着亏损资产不割',
+                        leftLines: ['等待回本', '逃避亏损事实'],
+                        rightTitle: '实际上等价于',
+                        rightHead: '不敢止损已证伪项目',
+                        rightLines: ['因为烧了 2000 万，不敢砍掉项目', '沉没成本谬误影响决策质量'],
+                        pageNumber: '09'
+                    },
+                    {
+                        id: 10,
+                        layout: 'grid',
+                        type: 'mapping',
+                        typeLabel: '产品矩阵 · 资产映射',
+                        title: 'Cash Cow 现金牛资产',
+                        items: [
+                            { label: '定义', text: '低 CapEx，持续产生自由现金流——组合的弹药库' },
+                            { label: '代表资产', text: '腾讯核心社交 · 公用事业型红利股' },
+                            { label: '特征', text: '高护城河 · 宽容错空间 · 持续分红' }
+                        ],
+                        pageNumber: '10'
+                    },
+                    {
+                        id: 11,
+                        layout: 'grid',
+                        type: 'mapping',
+                        typeLabel: '产品矩阵 · 资产映射',
+                        title: 'Star 明星资产',
+                        items: [
+                            { label: '定义', text: '高仓位、高风险——组合的第二增长曲线' },
+                            { label: '代表资产', text: 'AI 算力核心卡位者 · 新技术商业化前夕赛道' },
+                            { label: '特征', text: '高波动 · 高成长 · 需要战略定力' }
+                        ],
+                        pageNumber: '11'
+                    },
+                    {
+                        id: 12,
+                        layout: 'grid',
+                        type: 'mapping',
+                        typeLabel: '产品矩阵 · 资产映射',
+                        title: 'MVP 观察仓',
+                        items: [
+                            { label: '定义', text: '不做全押，小注验证——等 PMF 跑通再追加资源' },
+                            { label: '代表资产', text: '逻辑尚未被市场证实的新赛道观察仓' },
+                            { label: '核心原则', text: '极小仓位建立观察哨，用数据说话' }
+                        ],
+                        pageNumber: '12'
+                    },
+                    {
+                        id: 13,
+                        layout: 'comparison',
+                        type: 'disease',
+                        typeLabel: '病症一',
+                        leftTitle: '散户病灶',
+                        leftHead: '沉没成本 + 禀赋效应',
+                        leftLines: ['买入价 50 元，跌到 20 元，死活不割', '等回本再说'],
+                        rightTitle: 'CEO 视角',
+                        rightHead: '资源错配',
+                        rightLines: ['相当于 PM 去年烧了 2000 万但用户不买账的功能', '今年还要继续烧，因为不甘心'],
+                        pageNumber: '13'
+                    },
+                    {
+                        id: 14,
+                        layout: 'comparison',
+                        type: 'disease',
+                        typeLabel: '病症二',
+                        leftTitle: '散户病灶',
+                        leftHead: '过度交易 Action Bias',
+                        leftLines: ['每天盯着 K 线', '感觉不操作就在亏钱', '高频买卖'],
+                        rightTitle: 'CEO 视角',
+                        rightHead: '底层动摇',
+                        rightLines: ['每天看 DAU 波动就推翻底层架构', '微信的成立，恰恰是因为核心产品逻辑十几年未被动摇'],
+                        pageNumber: '14'
+                    },
+                    {
+                        id: 15,
+                        layout: 'comparison',
+                        type: 'disease',
+                        typeLabel: '病症三',
+                        leftTitle: '散户病灶',
+                        leftHead: '羊群效应 Herd Behavior',
+                        leftLines: ['21年追茅台，22年追宁德，24年追 AI', '每次都在高位接盘'],
+                        rightTitle: 'CEO 视角',
+                        rightHead: '盲目跟风',
+                        rightLines: ['看到竞品做直播带货就立刻跟进', '从不问：这个功能解决了什么痛点'],
+                        pageNumber: '15'
+                    },
+                    {
+                        id: 16,
+                        layout: 'comparison',
+                        type: 'mindset',
+                        typeLabel: '核心差异',
+                        leftTitle: '报价思维',
+                        leftHead: '报价思维',
+                        leftLines: ['盯着股价涨跌做决策', '把下跌等同于亏损信号', '用今天的估价管理十年资产'],
+                        rightTitle: '所有者思维',
+                        rightHead: '所有者思维',
+                        rightLines: ['盯着商业模式做决策', '把下跌等同于买入机会', '用十年护城河管理今天仓位'],
+                        pageNumber: '16'
+                    },
+                    {
+                        id: 17,
+                        layout: 'split',
+                        type: 'academic',
+                        typeLabel: '预告 · 第三节课展示',
+                        title: '长期投资者的行为视野只有 <span style="color: #0071e3">1 年</span>',
+                        content: 'Benartzi & Thaler (1993): 即便以退休为目标的长期投资者，实际上也在用 1 年期的心理账户评估组合。',
+                        stat: '1 YR',
+                        statLabel: 'Horizon Horizon',
+                        pageNumber: '17'
+                    },
+                    {
+                        id: 18,
+                        layout: 'center',
+                        type: 'mindset',
+                        title: '你现在是这家虚拟科技公司的<br><span style="color: #0071e3">CEO</span>',
+                        subtitle: '第二节课，用三个真实商业案例，检验你的 CEO 能力',
+                        pageNumber: '18'
+                    },
+                    {
+                        id: 19,
+                        layout: 'center',
+                        type: 'cover',
+                        title: '休息 10 分钟',
+                        subtitle: '第二节课即将开始',
+                        pageNumber: '19'
+                    },
+                    {
+                        id: 20,
+                        layout: 'center',
+                        type: 'chapter',
+                        title: '2. 商业思维三次实战拆解',
+                        subtitle: '用真实案例激活框架，为第三节课学生展示埋下钩子',
+                        pageNumber: '20'
+                    },
+                    {
+                        id: 21,
+                        layout: 'split',
+                        type: 'case',
+                        typeLabel: '案例一 · 行为病灶：锚定 + 羊群',
+                        title: '2021—2022<br>中概股价腰斩',
+                        content: '羊群效应下，大量投资者出逃。宏观情绪收紧 · 监管压力骤增 · 外资持续流出。',
+                        stat: '50%',
+                        statLabel: 'Market Drawdown',
+                        pageNumber: '21'
+                    },
+                    {
+                        id: 22,
+                        layout: 'split',
+                        type: 'mindset',
+                        typeLabel: 'CEO 问题一',
+                        title: '腾讯的社交基本盘<br>被颠覆了吗？',
+                        content: '微信月活 · 支付渗透率 · 社交粘性是否发生本质变化？',
+                        stat: '否',
+                        statLabel: 'Core Moat Intact',
+                        pageNumber: '22'
+                    },
+                    {
+                        id: 23,
+                        layout: 'split',
+                        type: 'mindset',
+                        typeLabel: 'CEO 问题二',
+                        title: '腾讯的自由现金流<br>产生能力受损了吗？',
+                        content: '核心业务印钞能力 · 护城河深度 · 资本支出效率评估。',
+                        stat: '否',
+                        statLabel: 'FCF Capability',
+                        pageNumber: '23'
+                    },
+                    {
+                        id: 24,
+                        layout: 'center',
+                        type: 'case',
+                        typeLabel: '最硬核的商业信号',
+                        title: '腾讯在此期间进行了<br><span style="color: #0071e3">历史最大规模股票回购</span>',
+                        subtitle: '管理层在用行动告诉市场：当前价格低于内在价值。这比任何 K 线分析都可靠。',
+                        pageNumber: '24'
+                    },
+                    {
+                        id: 25,
+                        layout: 'grid',
+                        type: 'mindset',
+                        typeLabel: '案例一 · 结论',
+                        title: '价格波动是现象，商业价值是本质',
+                        items: [
+                            { label: '评估资产', text: '这条产品线的印钞能力是否受损？护城河是否被颠覆？' },
+                            { label: '持仓日常', text: '以今天的价格，我还会买吗？' }
+                        ],
+                        pageNumber: '25'
+                    },
+                    {
+                        id: 26,
+                        layout: 'split',
+                        type: 'academic',
+                        typeLabel: '钩子 · 第三节课展示',
+                        title: '当价格与基本面严重背离时，理性管理层应该做什么？',
+                        content: 'Baker, Ruback & Wurgler (2004): 腾讯的回购行为——正是论文中理性管理层利用市场错误定价的真实案例。',
+                        stat: 'Rational',
+                        statLabel: 'Mgmt Efficiency',
+                        pageNumber: '26'
+                    },
+                    {
+                        id: 27,
+                        layout: 'split',
+                        type: 'disease',
+                        typeLabel: '案例二 · 行为病灶：心理账户',
+                        title: '散户把高股息资产视为<br>保守的<span style="color: #0071e3">收息工具</span>',
+                        content: 'Thaler 心理账户理论：散户将股息收入与资本利得放进不同账户，低估了其资本配置价值。',
+                        stat: 'Fail',
+                        statLabel: 'Cognitive Bias',
+                        pageNumber: '27'
+                    },
+                    {
+                        id: 28,
+                        layout: 'split',
+                        type: 'mindset',
+                        typeLabel: 'CEO 视角重构',
+                        title: '高股息不是收租<br>是 <span style="color: #0071e3">CEO 在做资本配置</span>',
+                        content: '成熟期企业找不到 ROIC 超过资本成本的新机会时，返还现金是最理性的配置——这是纪律而非保守。',
+                        stat: 'Discipline',
+                        statLabel: 'Capital Allocation',
+                        pageNumber: '28'
+                    },
+                    {
+                        id: 29,
+                        layout: 'center',
+                        type: 'mindset',
+                        typeLabel: '案例二 · 结论',
+                        title: '不要问股息率是多少',
+                        subtitle: '要问这家公司的管理层，是在为我创造价值，还是在摧毁价值？',
+                        pageNumber: '29'
+                    },
+                    {
+                        id: 30,
+                        layout: 'split',
+                        type: 'case',
+                        typeLabel: '案例三 · 行为病灶：FOMO + 反身性',
+                        title: '10 万亿市值巨头<br>疯狂囤积 GPU',
+                        content: '微软 · 谷歌 · Meta · 亚马逊：这究竟是理性的战略投资，还是企业层面的 FOMO？',
+                        stat: '10T',
+                        statLabel: 'Total Market Cap',
+                        pageNumber: '30'
+                    },
+                    {
+                        id: 31,
+                        layout: 'split',
+                        type: 'mindset',
+                        typeLabel: '路径一',
+                        title: '理性管理层<br>利用投资者非理性',
+                        content: '在 AI 叙事最强时，利用高估值进行低成本融资，囤积算力资产——以理性驾驭非理性。',
+                        stat: 'Arbitrage',
+                        statLabel: 'Market Inefficiency',
+                        pageNumber: '31'
+                    },
+                    {
+                        id: 32,
+                        layout: 'split',
+                        type: 'mindset',
+                        typeLabel: '路径二',
+                        title: '非理性管理层<br>自身陷入 FOMO',
+                        content: '不投就会被落下，投了至少不会被问责。管理层的过度自信与从众——CEO 也是人。',
+                        stat: 'FOMO',
+                        statLabel: 'Regret Aversion',
+                        pageNumber: '32'
+                    },
+                    {
+                        id: 33,
+                        layout: 'grid',
+                        type: 'academic',
+                        typeLabel: '留给学生思考',
+                        title: 'H100 / B200 折旧周期仅 1—2 年',
+                        items: [
+                            { label: '商业闭环', text: '如果应用端跑不通，高额 CapEx 对应的硬件残值将快速归零。' },
+                            { label: 'ROE 冲击', text: '这对公司的净资产收益率会产生多大冲击？' }
+                        ],
+                        pageNumber: '33'
+                    },
+                    {
+                        id: 34,
+                        layout: 'split',
+                        type: 'case',
+                        typeLabel: '压轴谜题 · SpaceX 黑客马拉松',
+                        title: '事实 A：<br>2 万亿估值飙升',
+                        content: '2026 年 SpaceX 准备 IPO，估值从 8000 亿飙升。一家烧钱造运载工具的公司凭什么？',
+                        stat: '$2T',
+                        statLabel: 'Valuation Cap',
+                        pageNumber: '34'
+                    },
+                    {
+                        id: 35,
+                        layout: 'split',
+                        type: 'case',
+                        typeLabel: '事实 B：',
+                        title: '2300 亿收购 xAI',
+                        content: '关联交易与自我输送？还是一盘极具商业逻辑的大棋？这背后的物理约束是什么？',
+                        stat: '$230B',
+                        statLabel: 'Acquisition Price',
+                        pageNumber: '35'
+                    },
+                    {
+                        id: 36,
+                        layout: 'grid',
+                        type: 'mindset',
+                        typeLabel: '物理边界条件一',
+                        title: '地面 AI 算力中心两大瓶颈',
+                        items: [
+                            { label: '散热', text: '冷却成本极高，受物理定律制约。' },
+                            { label: '电力', text: '受电网容量硬性制约，扩容慢、成本高。' },
+                            { label: '约束', text: '这是无法用软件解决的硬件约束。' }
+                        ],
+                        pageNumber: '36'
+                    },
+                    {
+                        id: 37,
+                        layout: 'grid',
+                        type: 'mindset',
+                        typeLabel: '物理边界条件二',
+                        title: '太空的天然物理优势',
+                        items: [
+                            { label: '零散热成本', text: '天然超低温，无需冷却系统。' },
+                            { label: '无限太阳能', text: '不受大气层削弱，持续且可靠。' },
+                            { label: '结论', text: '地面致命成本约束，在太空完全消失。' }
+                        ],
+                        pageNumber: '37'
+                    },
+                    {
+                        id: 38,
+                        layout: 'grid',
+                        type: 'case',
+                        typeLabel: '分组讨论任务',
+                        title: '作为路演机构投资者',
+                        items: [
+                            { label: '你的定价模型', text: '你会如何给 SpaceX 的太空算力中心定价？' },
+                            { label: 'PM 视角', text: '找痛点与 PMF（产品市场契合点）。' },
+                            { label: 'CFO 视角', text: '看成本结构与 ROIC（资本回报率）。' }
+                        ],
+                        pageNumber: '38'
+                    },
+                    {
+                        id: 39,
+                        layout: 'center',
+                        type: 'cover',
+                        title: '休息 10 分钟',
+                        subtitle: '各组准备汇报 SpaceX 定价思路',
+                        pageNumber: '39'
+                    },
+                    {
+                        id: 40,
+                        layout: 'center',
+                        type: 'chapter',
+                        title: '3. 从观众到操盘手',
+                        subtitle: '检验你是否用商业思维内化了行为金融学，而不只是记住了概念',
+                        pageNumber: '40'
+                    },
+                    {
+                        id: 41,
+                        layout: 'grid',
+                        type: 'case',
+                        typeLabel: 'Part 1 · SpaceX 定价 Pitch',
+                        title: '每组 3—4 分钟汇报定价逻辑',
+                        items: [
+                            { label: '学生常见答案', text: '用星链订阅收入支撑估值（第二层）；用 AI 优化火箭发射轨迹提高效率（浅层）。' },
+                            { label: '教师视角', text: '听完所有汇报后进行“降维打击”——揭示真正的第三层逻辑。' }
+                        ],
+                        pageNumber: '41'
+                    },
+                    {
+                        id: 42,
+                        layout: 'split',
+                        type: 'mapping',
+                        typeLabel: 'SpaceX 三层商业模式 · 第一层',
+                        title: '第一层：运载网络<br>（猎鹰 / 星舰）',
+                        content: '资产类型：现金牛产品。提供稳定基础现金流。垄断发射市场，高频复用压制边际成本。',
+                        stat: 'Cash',
+                        statLabel: 'Base Cashflow',
+                        pageNumber: '42'
+                    },
+                    {
+                        id: 43,
+                        layout: 'split',
+                        type: 'mapping',
+                        typeLabel: 'SpaceX 三层商业模式 · 第二层',
+                        title: '第二层：星链数据订阅',
+                        content: '资产类型：明星产品，享受 SaaS 级高估值溢价。经常性收入，高毛利。全球 C/B 端高粘性。',
+                        stat: 'SaaS',
+                        statLabel: 'Subscription Revenue',
+                        pageNumber: '43'
+                    },
+                    {
+                        id: 44,
+                        layout: 'split',
+                        type: 'mapping',
+                        typeLabel: 'SpaceX 三层商业模式 · 第三层',
+                        title: '第三层：太空 AI 算力基建<br>（xAI + 星链）',
+                        content: '资产类型：MVP 期权，颠覆 AI 算力定价模型。利用太空低温 + 太阳能，实现零散热 + 无限能源。',
+                        stat: 'Op-AI',
+                        statLabel: 'Disruptive Option',
+                        pageNumber: '44'
+                    },
+                    {
+                        id: 45,
+                        layout: 'center',
+                        type: 'mindset',
+                        typeLabel: '核心逻辑总结',
+                        title: 'μ 和 σ 告诉你过去发生了什么<br><span style="color: #0071e3">商业模式分析告诉你未来会发生什么</span>',
+                        subtitle: '脱离商业模式的变迁去谈资产配置和历史估值，就是刻舟求剑',
+                        pageNumber: '45'
+                    },
+                    {
+                        id: 46,
+                        layout: 'split',
+                        type: 'academic',
+                        typeLabel: '展示组 A · 8 分钟',
+                        title: '短视损失厌恶<br>Benartzi & Thaler (1993)',
+                        content: '展示要求：解释为什么长期投资者的视野只有 1 年。什么样的 CEO 视角能克服这个偏差？',
+                        stat: 'MLA',
+                        statLabel: 'Loss Aversion',
+                        pageNumber: '46'
+                    },
+                    {
+                        id: 47,
+                        layout: 'split',
+                        type: 'academic',
+                        typeLabel: '教师点评 · 核心发现',
+                        title: '散户的行为视野不是 30 年，而是 <span style="color: #0071e3">1 年</span>',
+                        content: '若每年评估一次组合，股权溢价规模与前景理论一致。这是每天盯 K 线的错误 PM 模型。',
+                        stat: '1 Yr',
+                        statLabel: 'Behavioral Horizon',
+                        pageNumber: '47'
+                    },
+                    {
+                        id: 48,
+                        layout: 'center',
+                        type: 'mindset',
+                        typeLabel: '教师点评 · 解药',
+                        title: '把每日盯盘<br>切换为<span style="color: #0071e3">季度审视商业逻辑</span>',
+                        subtitle: '拉长评估周期：不问今天跌了多少，问逻辑在过去一个季度有无本质变化',
+                        pageNumber: '48'
+                    },
+                    {
+                        id: 49,
+                        layout: 'split',
+                        type: 'academic',
+                        typeLabel: '展示组 B · 8 分钟',
+                        title: '行为公司金融<br>Baker & Wurgler (2004)',
+                        content: '思考云巨头囤积 GPU 的案例更接近哪条路径（理性管理层 vs 非理性管理层）？',
+                        stat: 'BCF',
+                        statLabel: 'Corporate Finance',
+                        pageNumber: '49'
+                    },
+                    {
+                        id: 50,
+                        layout: 'comparison',
+                        type: 'mindset',
+                        typeLabel: '两条路径的规范含义',
+                        leftTitle: '路径一',
+                        leftHead: '投资者非理性',
+                        leftLines: ['保护管理层免受短期压力', '专注长期价值创造'],
+                        rightTitle: '路径二',
+                        rightHead: '管理层非理性',
+                        rightLines: ['让管理层多响应市场信号', '市场纪律优于内部判断'],
+                        pageNumber: '50'
+                    },
+                    {
+                        id: 51,
+                        layout: 'split',
+                        type: 'case',
+                        typeLabel: '展示组 C · 7 分钟',
+                        title: '算力资产的<br>非线性配置逻辑',
+                        content: 'NVIDIA vs 云巨头的资本开支博弈。这究竟是进攻性资产还是防御性负债？',
+                        stat: 'Nonlinear',
+                        statLabel: 'Allocation Logic',
+                        pageNumber: '51'
+                    },
+                    {
+                        id: 52,
+                        layout: 'split',
+                        type: 'case',
+                        typeLabel: '展示组 D · 7 分钟',
+                        title: 'AI Agent 与无人公司',
+                        content: 'Seat-based 到 Outcome-based 的转化。当员工数不再能衡量规模，如何定价资产？',
+                        stat: 'Agents',
+                        statLabel: 'Unmanned Corp',
+                        pageNumber: '52'
+                    },
+                    {
+                        id: 53,
+                        layout: 'grid',
+                        type: 'mindset',
+                        typeLabel: '教师点评 · 护城河的新形式',
+                        title: '高固定成本 + 极低边际成本',
+                        items: [
+                            { label: '盈利模型', text: '每增加一个用户，几乎是纯利润（如 Office 365）。' },
+                            { label: '定价权', text: 'Outcome-based 定价：证明自己创造价值的公司才能拿到的权力。' },
+                            { label: '方向', text: '定价权从供给方转向需求方。' }
+                        ],
+                        pageNumber: '53'
+                    },
+                    {
+                        id: 54,
+                        layout: 'grid',
+                        type: 'mindset',
+                        typeLabel: '收尾',
+                        title: '用商业思维系统性对抗不理性',
+                        items: [
+                            { label: '心理防御', text: '不是彻底消除情绪，而是给情绪一个更坚固的对手。' },
+                            { label: '自省一', text: '当你想割肉：是价格跌了，还是商业逻辑证伪了？' },
+                            { label: '自省二', text: '当你想追涨：是看懂了护城河，还是别人都在买？' }
+                        ],
+                        pageNumber: '54'
+                    },
+                    {
+                        id: 55,
+                        layout: 'center',
+                        type: 'mindset',
+                        typeLabel: '寄语',
+                        title: '资产配置是一种<br><span style="color: #0071e3">越活越复利的思维方式</span>',
+                        subtitle: '每一个商业周期都是一次真实的考试。这件事，值得你用一生去做。',
+                        pageNumber: '55'
+                    },
+                    {
+                        id: 56,
+                        layout: 'center',
+                        type: 'quote',
+                        typeLabel: '查理·芒格',
+                        title: '“只要掌握和应用所有明显且容易学习的原理，就能精通许多领域。”',
+                        subtitle: '—— 致敬查理·芒格',
+                        pageNumber: '56'
+                    }
+                ],
+                next() {
+                    if (this.currentIndex < this.slides.length - 1) {
+                        this.currentIndex++;
+                        this.updateIcons();
+                    }
+                },
+                prev() {
+                    if (this.currentIndex > 0) {
+                        this.currentIndex--;
+                        this.updateIcons();
+                    }
+                },
+                updateIcons() {
+                    this.$nextTick(() => { lucide.createIcons(); });
+                },
+                getTagColor(type) {
+                    const colors = {
+                        cover: 'bg-blue-500/20 text-blue-400 border-blue-500/30',
+                        chapter: 'bg-purple-500/20 text-purple-400 border-purple-500/30',
+                        case: 'bg-green-500/20 text-green-400 border-green-500/30',
+                        disease: 'bg-red-500/20 text-red-400 border-red-500/30'
+                    };
+                    return colors[type] || 'bg-white/10 text-white/60 border-white/20';
+                }
+            }
+        }
+        
+        window.onload = () => {
+            lucide.createIcons();
+        };
+    </script>
+</body>
+</html>
